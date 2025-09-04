@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>DeFi マルバツクイズ｜20問</title>
+  <meta name="description" content="初心者でも楽しく学べるDeFiの⭕️/❌クイズ 20問。スマホ対応。">
+  <meta property="og:title" content="DeFi マルバツクイズ｜20問">
+  <meta property="og:description" content="初心者でも楽しく学べるDeFiの⭕️/❌クイズ 20問。スマホ対応。">
+  <meta property="og:type" content="website">
+  <meta property="og:image" content="https://dummyimage.com/1200x630/1f2937/ffffff&text=DeFi+%E3%82%AF%E3%82%A4%E3%82%BA+20%E5%95%8F">
+  <meta name="twitter:card" content="summary_large_image">
+  <style>
+    :root{
+      --bg:#f6f7fb;--fg:#1f2937;--muted:#6b7280;--card:#ffffff;--accent:#6366f1;--ok:#22c55e;--ng:#ef4444;
+    }
+    *{box-sizing:border-box}
+    body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Hiragino Kaku Gothic ProN","Hiragino Sans","Noto Sans JP",Segoe UI,Roboto,Helvetica,Arial,sans-serif;background:var(--bg);color:var(--fg);}
+    header{padding:24px 16px;text-align:center}
+    h1{margin:0;font-size:clamp(20px,3.6vw,28px)}
+    .sub{color:var(--muted);margin-top:6px}
+
+    .wrap{max-width:760px;margin:0 auto;padding:0 16px 40px}
+    .card{background:var(--card);border-radius:20px;box-shadow:0 8px 24px rgba(0,0,0,.06);padding:20px}
+
+    .toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:space-between;margin-bottom:16px}
+    .left, .right{display:flex;gap:8px;align-items:center}
+    button, .btn{appearance:none;border:none;border-radius:12px;padding:10px 14px;font-weight:600;cursor:pointer}
+    .primary{background:var(--accent);color:#fff}
+    .ghost{background:#eef2ff;color:#3730a3}
+    .outline{background:#fff;border:2px solid #e5e7eb;color:#374151}
+
+    .progress{height:10px;background:#e5e7eb;border-radius:999px;overflow:hidden}
+    .bar{height:100%;width:0;background:linear-gradient(90deg,#818cf8,#60a5fa)}
+
+    .qbox{padding:12px 8px}
+    .qno{font-size:14px;color:var(--muted);margin-bottom:6px}
+    .question{font-size:clamp(18px,3.8vw,24px);line-height:1.4;margin:0 0 10px}
+
+    .actions{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:10px}
+    .a-true{background:var(--ok);color:#fff}
+    .a-false{background:var(--ng);color:#fff}
+    .disabled{opacity:.6;pointer-events:none}
+
+    .result{margin-top:12px;font-weight:700}
+    .result.ok{color:var(--ok)}
+    .result.ng{color:var(--ng)}
+    .explain{margin-top:6px;color:var(--muted)}
+
+    .footer{display:flex;justify-content:space-between;align-items:center;margin-top:16px;gap:10px}
+    .score{font-weight:700}
+    .next{min-width:140px}
+
+    .end{ text-align:center; padding:24px }
+    .end h2{ margin-top:0 }
+    .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-top:16px}
+    .pill{padding:8px 12px;border-radius:999px;background:#f3f4f6;color:#374151;font-size:14px}
+
+    .hint{font-size:12px;color:var(--muted)}
+  </style>
+</head>
+<body>
+  <header>
+    <h1>🌐 DeFi マルバツクイズ（20問）</h1>
+    <div class="sub">初心者でも楽しく学べる ⭕️/❌ クイズ。クリックして答えよう！</div>
+  </header>
+
+  <div class="wrap">
+    <div class="card">
+      <div class="toolbar">
+        <div class="left">
+          <button class="outline" id="restart">最初から</button>
+          <button class="ghost" id="shuffle">順番をシャッフル</button>
+        </div>
+        <div class="right">
+          <span class="pill" id="mode">学習モード</span>
+        </div>
+      </div>
+
+      <div class="progress" aria-label="progress"><div class="bar" id="bar"></div></div>
+
+      <div id="stage">
+        <!-- Question stage injected here -->
+      </div>
+    </div>
+  </div>
+
+<script>
+/**
+ * 20問の⭕️❌クイズ。a=true が⭕️(正しい)、falseが❌(誤り)。
+ * exp に学習用の解説を付与。
+ */
+const BANK = [
+  { q: "DeFiは『Decentralized Finance（分散型金融）』の略である。", a: true,  exp: "基本定義。中央管理者を介さない金融サービスの総称。" },
+  { q: "DeFiは銀行口座がなくても利用できる。", a: true,  exp: "非カストディ型ウォレットがあればKYCなしで使えるプロトコルが多い。" },
+  { q: "DeFiは必ず政府機関が運用・管理している。", a: false, exp: "中央の運営者ではなく、スマートコントラクトが自動実行する。" },
+  { q: "スマートコントラクトは条件が満たされると自動実行される。", a: true,  exp: "自販機のように『条件→結果』をコードで強制。" },
+  { q: "スマートコントラクトは人間の都合で自由に停止・改変できる。", a: false, exp: "基本は不変。アップグレード可能設計でも権限や手順が厳格。" },
+  { q: "DeFiの取引はブロックチェーンに記録される。", a: true,  exp: "台帳は公開・追跡可能。透明性が高い。" },
+  { q: "UniswapやPancakeSwapは分散型取引所（DEX）の例である。", a: true,  exp: "AMM（自動マーケットメイカー）型DEXの代表例。" },
+  { q: "DeFiでは暗号資産を担保にして別の資産を借りられることがある。", a: true,  exp: "レンディング/ボローイングで担保価値に応じて借入可能。" },
+  { q: "DeFiの利回りは銀行より必ず安全で安定している。", a: false, exp: "価格変動やスマコンリスク等により不確実性が高い。" },
+  { q: "秘密鍵をなくしても運営に連絡すれば資産は復元される。", a: false, exp: "自己保管型では復元不可。シード/秘密鍵の管理が超重要。" },
+  { q: "DeFiは基本的に24時間だれでも利用できる。", a: true,  exp: "仲介者の営業時間に依存しない。" },
+  { q: "DeFiでは改ざん耐性があり、取引履歴の書換えは困難。", a: true,  exp: "合意形成と暗号学的保護により堅牢。" },
+  { q: "DeFiでは法定通貨（円やドル）しか使えない。", a: false, exp: "主に暗号資産を扱う。ステーブルコインは法定通貨連動。" },
+  { q: "DeFiはNFTやGameFiと組み合わせて使われている。", a: true,  exp: "NFT担保、ゲーム内トークン交換、報酬ステーキングなど。" },
+  { q: "スマートコントラクトにバグがあると資金喪失のリスクがある。", a: true,  exp: "脆弱性悪用・資金流出の事例は歴史的に多数。" },
+  { q: "レンディングは資産を預けて利息を得る行為を指す。", a: true,  exp: "貸出側が利息を得る。借入側は担保を差し入れる。" },
+  { q: "ステーキングはネットワーク運営に参加して報酬を得る仕組み。", a: true,  exp: "PoS等でバリデーションに資産をロックし報酬を受取る。" },
+  { q: "CeFiと違い、DeFiでは仲介者が存在しない/最小化される。", a: true,  exp: "コード（スマコン）がルールを執行。" },
+  { q: "DeFiの利用には一般的に自分のウォレットが必要である。", a: true,  exp: "カストディ不要の自己保管ウォレットを使うのが一般的。" },
+  { q: "DeFiは必ず安全でリスクはゼロである。", a: false, exp: "市場変動・清算・スマコン・運用設計・詐欺等のリスクあり。" },
+];
+
+// UI elements
+const stage = document.getElementById('stage');
+const bar = document.getElementById('bar');
+const restartBtn = document.getElementById('restart');
+const shuffleBtn = document.getElementById('shuffle');
+const modePill = document.getElementById('mode');
+
+let order = [...Array(BANK.length).keys()];
+let idx = 0;
+let score = 0;
+let answered = false;
+
+function renderQuestion() {
+  const i = order[idx];
+  const total = BANK.length;
+  const prog = (idx/total)*100;
+  bar.style.width = prog + '%';
+
+  const q = BANK[i];
+  stage.innerHTML = `
+    <div class="qbox">
+      <div class="qno">問題 ${idx+1} / ${total}</div>
+      <p class="question">${q.q}</p>
+      <div class="actions">
+        <button class="a-true" id="btn-true">⭕️ マル（正しい）</button>
+        <button class="a-false" id="btn-false">❌ バツ（誤り）</button>
+      </div>
+      <div class="result" id="result"></div>
+      <div class="explain" id="exp"></div>
+      <div class="footer">
+        <div class="score">スコア：<span id="score">${score}</span> / ${total}</div>
+        <button class="primary next" id="next">次へ ➡️</button>
+      </div>
+      <div class="hint">※ 回答すると解説が表示されます。</div>
+    </div>
+  `;
+
+  document.getElementById('btn-true').onclick = () => handleAnswer(true);
+  document.getElementById('btn-false').onclick = () => handleAnswer(false);
+  document.getElementById('next').onclick = next;
+  answered = false;
+}
+
+function handleAnswer(user) {
+  if (answered) return;
+  answered = true;
+  const q = BANK[order[idx]];
+  const res = document.getElementById('result');
+  const exp = document.getElementById('exp');
+  const btnT = document.getElementById('btn-true');
+  const btnF = document.getElementById('btn-false');
+
+  const correct = user === q.a;
+  if (correct) { score++; res.textContent = '⭕️ 正解！'; res.className = 'result ok'; }
+  else { res.textContent = '❌ 不正解…'; res.className = 'result ng'; }
+
+  exp.textContent = q.exp;
+  btnT.classList.add('disabled');
+  btnF.classList.add('disabled');
+  document.getElementById('score').textContent = score;
+}
+
+function next(){
+  if (idx < order.length - 1) {
+    idx++;
+    renderQuestion();
+  } else {
+    end();
+  }
+}
+
+function end(){
+  bar.style.width = '100%';
+  const total = BANK.length;
+  const percent = Math.round((score/total)*100);
+  let comment = 'Good! DeFiの基礎、掴めてる！';
+  if (percent === 100) comment = 'Perfect! DeFiマスター✨';
+  else if (percent >= 80) comment = 'Excellent! かなり理解できてる😊';
+  else if (percent < 50) comment = 'まずは用語に慣れよう。もう一度トライ！';
+
+  stage.innerHTML = `
+    <div class="end">
+      <h2>✨ 全問終了！おつかれさま 🎉</h2>
+      <p>スコア：<b>${score}</b> / ${total}（${percent}%）</p>
+      <p>${comment}</p>
+      <div class="grid">
+        <span class="pill">学び：自己保管ウォレットと秘密鍵は超重要</span>
+        <span class="pill">リスク：価格変動・清算・スマコン脆弱性</span>
+        <span class="pill">利活用：DEX/レンディング/ステーキング</span>
+        <span class="pill">姿勢：DYOR（自分で調べる）＆小さく試す</span>
+      </div>
+      <div style="margin-top:18px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap">
+        <button class="primary" onclick="resetQuiz()">もう一度やる</button>
+        <button class="outline" onclick="shuffleOrder(); resetQuiz()">シャッフルして再挑戦</button>
+      </div>
+    </div>
+  `;
+}
+
+function resetQuiz(){
+  idx = 0; score = 0; renderQuestion();
+}
+
+function shuffleOrder(){
+  // Fisher–Yates
+  for (let i = order.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [order[i], order[j]] = [order[j], order[i]];
+  }
+}
+
+restartBtn.addEventListener('click', resetQuiz);
+shuffleBtn.addEventListener('click', () => { shuffleOrder(); resetQuiz(); });
+
+// 初期化
+resetQuiz();
+</script>
+</body>
+</html>
